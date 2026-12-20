@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 const SOURCE = "packages/convex/src";
 const GENERATED = "_generated/api.d.ts";
 const EXCLUDED = new Set(["auth.config", "convex.config", "schema"]);
-const FIX_COMMAND = "bun --cwd packages/convex run codegen";
+const FIX_COMMAND = "bun --cwd=packages/convex run codegen";
 
 export interface GeneratedDrift {
   readonly moduleCount: number;

@@ -12,6 +12,7 @@ import type * as access from "../access.js";
 import type * as auth from "../auth.js";
 import type * as authSettings from "../authSettings.js";
 import type * as http from "../http.js";
+import type * as observability from "../observability.js";
 import type * as workspaces from "../workspaces.js";
 
 import type {
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   authSettings: typeof authSettings;
   http: typeof http;
+  observability: typeof observability;
   workspaces: typeof workspaces;
 }>;
 

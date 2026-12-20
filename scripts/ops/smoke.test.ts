@@ -77,6 +77,22 @@ describe("evaluateSmokeResponse", () => {
     expect(respond('{"ok":false}').failures).toEqual(["body missing '\"ok\":true'"]);
   });
 
+  it("rejects a healthy deployment that still serves another release", () => {
+    const health = buildSmokeTargets("https://example.workers.dev", "nightly-2").find(
+      (candidate) => candidate.name === "health",
+    );
+    if (health === undefined) throw new Error("test fixture missing the health target");
+    const respond = (release: string) =>
+      evaluateSmokeResponse({
+        target: health,
+        status: 200,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ok: true, service: "acme", release }),
+      });
+    expect(respond("nightly-2").ok).toBe(true);
+    expect(respond("nightly-1").failures).toEqual(['body missing \'"release":"nightly-2"\'']);
+  });
+
   it("reads headers case-insensitively", () => {
     const evaluation = evaluateSmokeResponse({
       target: target("root-html"),

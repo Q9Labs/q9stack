@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   buildDeploymentPayload,
-  selectCurrentDeploymentVersion,
+  readReleaseLine,
   selectPreviousWorkerVersion,
   type WorkerVersionSummary,
 } from "./rollback.ts";
@@ -16,48 +16,49 @@ const current = version("11111111-1111-4111-8111-111111111111", 3);
 const previous = version("22222222-2222-4222-8222-222222222222", 2);
 const oldest = version("33333333-3333-4333-8333-333333333333", 1);
 const versions = [current, previous, oldest];
+const line = [oldest.id, previous.id, current.id];
+
+/** Cloudflare lists deployments newest first. */
+const deploymentsOf = (...newestFirst: ReadonlyArray<WorkerVersionSummary>) => ({
+  deployments: newestFirst.map(({ id }) => ({ versions: [{ version_id: id, percentage: 100 }] })),
+});
 
 describe("selectPreviousWorkerVersion", () => {
-  it("accepts an explicit version that exists in the deployable version list", () => {
-    expect(selectPreviousWorkerVersion(versions, current.id, oldest.id)).toBe(oldest.id);
+  it("selects the version that was serving before the live one", () => {
+    expect(selectPreviousWorkerVersion(versions, line)).toBe(previous.id);
   });
 
-  it("selects the version immediately before the current live version", () => {
-    expect(selectPreviousWorkerVersion(versions, current.id, null)).toBe(previous.id);
+  it("passes over a version Cloudflare can no longer deploy", () => {
+    expect(selectPreviousWorkerVersion([current, oldest], line)).toBe(oldest.id);
   });
 
-  it("treats the newest listed version as live when no current version is supplied", () => {
-    expect(selectPreviousWorkerVersion(versions, null, null)).toBe(previous.id);
-  });
-
-  it("returns null when no safe target exists", () => {
-    expect(selectPreviousWorkerVersion([current], current.id, null)).toBeNull();
-    expect(
-      selectPreviousWorkerVersion(versions, current.id, oldest.id.replace(/3/g, "4")),
-    ).toBeNull();
+  it("returns null when nothing served before the live version", () => {
+    expect(selectPreviousWorkerVersion(versions, [oldest.id])).toBeNull();
+    expect(selectPreviousWorkerVersion(versions, [])).toBeNull();
   });
 });
 
-describe("selectCurrentDeploymentVersion", () => {
-  it("selects the highest-traffic version from the latest active deployment", () => {
-    expect(
-      selectCurrentDeploymentVersion({
-        deployments: [
-          {
-            id: "deployment",
-            versions: [
-              { version_id: previous.id, percentage: 10 },
-              { version_id: current.id, percentage: 90 },
-            ],
-          },
-        ],
-      }),
-    ).toBe(current.id);
+describe("readReleaseLine", () => {
+  it("ends with the live version", () => {
+    expect(readReleaseLine(deploymentsOf(current, previous, oldest))).toEqual(line);
   });
 
-  it("returns null for an empty or malformed deployment list", () => {
-    expect(selectCurrentDeploymentVersion({ deployments: [] })).toBeNull();
-    expect(selectCurrentDeploymentVersion({ deployments: [{ versions: [] }] })).toBeNull();
+  it("leaves out a release that was rolled back", () => {
+    const history = deploymentsOf(current, oldest, previous, oldest);
+    expect(readReleaseLine(history)).toEqual([oldest.id, current.id]);
+  });
+
+  it("reads a split deployment as its highest-traffic version", () => {
+    const split = [
+      { version_id: previous.id, percentage: 10 },
+      { version_id: current.id, percentage: 90 },
+    ];
+    expect(readReleaseLine({ deployments: [{ versions: split }] })).toEqual([current.id]);
+  });
+
+  it("is empty for an empty or malformed deployment list", () => {
+    expect(readReleaseLine({ deployments: [] })).toEqual([]);
+    expect(readReleaseLine({ deployments: [{ versions: [] }] })).toEqual([]);
   });
 });
 

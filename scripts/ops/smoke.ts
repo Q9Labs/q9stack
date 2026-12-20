@@ -20,11 +20,6 @@ export interface SmokeEvaluation {
   readonly failures: ReadonlyArray<string>;
 }
 
-interface AttemptResult {
-  readonly failures: ReadonlyArray<string>;
-  readonly retryable: boolean;
-}
-
 export interface SmokeProbeResult {
   readonly target: SmokeTarget;
   readonly ok: boolean;
@@ -32,11 +27,18 @@ export interface SmokeProbeResult {
   readonly failures: ReadonlyArray<string>;
 }
 
-/** Waits 0.3s, 0.6s, 1.2s, 2.4s and 4.8s between tries, about 9 seconds for a new Worker to appear. */
+/**
+ * Waits 0.3s, 0.6s, 1.2s, 2.4s and 4.8s between tries, about 9 seconds. Until Cloudflare finishes
+ * propagating a deploy, a new Worker answers 404 and an updated one answers as the old release.
+ */
 const MAX_ATTEMPTS = 6;
 const FIRST_BACKOFF_MS = 300;
 
-export const buildSmokeTargets = (baseUrl: string): ReadonlyArray<SmokeTarget> => {
+/** With a release tag, a deployment that still serves another release fails the health check. */
+export const buildSmokeTargets = (
+  baseUrl: string,
+  release: string | null = null,
+): ReadonlyArray<SmokeTarget> => {
   const url = new URL(baseUrl);
   if (url.protocol !== "https:") {
     throw new Error(`smoke: only https deployment URLs are allowed, got '${url.protocol}'`);
@@ -52,7 +54,10 @@ export const buildSmokeTargets = (baseUrl: string): ReadonlyArray<SmokeTarget> =
       name: "health",
       url: new URL("/api/health", url).toString(),
       contentType: "application/json",
-      requiredBodyMarkers: ['"ok":true'],
+      requiredBodyMarkers: [
+        '"ok":true',
+        ...(release === null ? [] : [`"release":${JSON.stringify(release)}`]),
+      ],
     },
   ];
 };
@@ -77,26 +82,21 @@ export const evaluateSmokeResponse = (input: SmokeResponseInput): SmokeEvaluatio
   return { ok: failures.length === 0, failures };
 };
 
-/** A new Worker or domain answers 404 until Cloudflare finishes propagating it. */
-const transientStatus = (status: number): boolean =>
-  status >= 500 || status === 404 || status === 408 || status === 429;
-
-const probeOnce = async (target: SmokeTarget): Promise<AttemptResult> => {
+const probeOnce = async (target: SmokeTarget): Promise<ReadonlyArray<string>> => {
   try {
     const response = await fetch(target.url, {
       headers: { accept: target.contentType },
       redirect: "follow",
     });
-    const evaluation = evaluateSmokeResponse({
+    return evaluateSmokeResponse({
       target,
       status: response.status,
       headers: Object.fromEntries(response.headers.entries()),
       body: await response.text(),
-    });
-    return { failures: evaluation.failures, retryable: transientStatus(response.status) };
+    }).failures;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { failures: [`network error: ${message}`], retryable: true };
+    return [`network error: ${message}`];
   }
 };
 
@@ -108,28 +108,22 @@ const pause = (milliseconds: number): Promise<void> =>
 const backoffMs = (attempt: number): number => FIRST_BACKOFF_MS * 2 ** (attempt - 1);
 
 const probeTarget = async (target: SmokeTarget): Promise<SmokeProbeResult> => {
-  let failures: ReadonlyArray<string> = ["not attempted"];
-  let attempts = 0;
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    attempts = attempt;
-    const result = await probeOnce(target);
-    failures = result.failures;
-    if (failures.length === 0) return { target, ok: true, attempts, failures };
-    if (!result.retryable || attempt === MAX_ATTEMPTS) {
-      return { target, ok: false, attempts, failures };
-    }
-    await pause(backoffMs(attempt));
+  let failures = await probeOnce(target);
+  let attempts = 1;
+  while (failures.length > 0 && attempts < MAX_ATTEMPTS) {
+    await pause(backoffMs(attempts));
+    failures = await probeOnce(target);
+    attempts += 1;
   }
-  return { target, ok: false, attempts, failures };
+  return { target, ok: failures.length === 0, attempts, failures };
 };
 
-const readCliUrl = (argv: ReadonlyArray<string>): string => {
-  const inline = argv.find((arg) => arg.startsWith("--url="));
-  if (inline !== undefined && inline !== "--url=") return inline.slice("--url=".length);
-  const flagIndex = argv.indexOf("--url");
-  const value = flagIndex < 0 ? undefined : argv[flagIndex + 1];
-  if (value !== undefined && value !== "") return value;
-  throw new Error("smoke: missing required --url");
+const readOption = (argv: ReadonlyArray<string>, name: string): string | null => {
+  const inline = argv.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1) ?? "";
+  if (inline !== "") return inline;
+  const flagIndex = argv.indexOf(name);
+  const value = flagIndex < 0 ? "" : (argv[flagIndex + 1] ?? "");
+  return value === "" ? null : value;
 };
 
 const isCliEntry = (): boolean => {
@@ -139,7 +133,10 @@ const isCliEntry = (): boolean => {
 
 const main = async (): Promise<void> => {
   try {
-    const targets = buildSmokeTargets(readCliUrl(process.argv.slice(2)));
+    const argv = process.argv.slice(2);
+    const url = readOption(argv, "--url");
+    if (url === null) throw new Error("smoke: missing required --url");
+    const targets = buildSmokeTargets(url, readOption(argv, "--release"));
     const results: Array<SmokeProbeResult> = [];
     for (const target of targets) results.push(await probeTarget(target));
     for (const result of results) {

@@ -169,7 +169,7 @@ jobs:
           VITE_CONVEX_URL: ${{ vars.CONVEX_URL }}
           CLOUDFLARE_DOMAIN: ${{ vars.CLOUDFLARE_DOMAIN }}
           RELEASE_TAG: ${{ needs.verify.outputs.target_tag }}
-        run: bun --cwd infra run deploy:prod
+        run: bun --cwd=infra run deploy:prod
 
       - name: Record deployed Worker version
         id: deployed
@@ -185,7 +185,7 @@ jobs:
           test -n "${{ steps.deployed.outputs.current_version_id }}"
 
       - name: Smoke test production
-        run: bun scripts/ops/smoke.ts --url "${{ steps.deployed.outputs.worker_url }}"
+        run: bun scripts/ops/smoke.ts --url "${{ steps.deployed.outputs.worker_url }}" --release "${{ needs.verify.outputs.target_tag }}"
 
       - name: Roll back failed production deploy
         if: failure() && steps.baseline.outputs.current_version_id != ''
@@ -231,8 +231,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$PROD_TAG" -m "Production $PROD_TAG from $SOURCE_TAG"
-          git push origin "$PROD_TAG"
+          if gh release view "$PROD_TAG" >/dev/null 2>&1; then
+            echo "$PROD_TAG is already published."
+            exit 0
+          fi
+          if ! git rev-parse --quiet --verify "refs/tags/$PROD_TAG" >/dev/null; then
+            git tag -a "$PROD_TAG" -m "Production $PROD_TAG from $SOURCE_TAG"
+            git push origin "$PROD_TAG"
+          fi
           gh release create "$PROD_TAG" --target "$RELEASE_SHA" --title "$PROD_TAG" --notes "Promoted $SOURCE_TAG at exact SHA $RELEASE_SHA." release-manifest.json web-build.tar.gz
 
   alert:

@@ -3,6 +3,7 @@ import { parseWorkspaceName, parseWorkspaceSlug } from "@q9stack/domain";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireIdentity, workspaceError } from "./access.ts";
+import { observer, reportUnexpected } from "./observability.ts";
 
 export const MAX_WORKSPACES_PER_OWNER = 50;
 
@@ -49,11 +50,19 @@ export const create = mutation({
     if (existing !== null) {
       throw workspaceError("slug_taken", "Workspace slug is already taken.");
     }
-    return ctx.db.insert("workspaces", {
+    const workspaceId = await reportUnexpected("workspace.create_failed", () =>
+      ctx.db.insert("workspaces", {
+        slug: parsedSlug.value,
+        name: parsedName.value,
+        ownerUserId: identity.subject,
+        createdAt: Date.now(),
+      }),
+    );
+    observer.log("info", "workspace.created", {
+      workspaceId,
       slug: parsedSlug.value,
-      name: parsedName.value,
       ownerUserId: identity.subject,
-      createdAt: Date.now(),
     });
+    return workspaceId;
   },
 });

@@ -1,5 +1,14 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
+import { createWebObserver, observeRequest, resolveRequestId } from "./lib/observability.ts";
+
+const requestBoundary = createMiddleware().server(({ request, next }) => {
+  const requestId = resolveRequestId(request.headers.get("X-Request-Id"));
+  setResponseHeader("X-Request-Id", requestId);
+  return observeRequest(request, createWebObserver(requestId), () =>
+    next({ context: { requestId } }),
+  );
+});
 
 const securityHeaders = createMiddleware().server(({ next }) => {
   setResponseHeader("X-Content-Type-Options", "nosniff");
@@ -12,5 +21,5 @@ const securityHeaders = createMiddleware().server(({ next }) => {
 const csrfGuard = createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" });
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [securityHeaders, csrfGuard],
+  requestMiddleware: [requestBoundary, securityHeaders, csrfGuard],
 }));

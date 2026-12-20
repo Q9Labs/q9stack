@@ -18,20 +18,13 @@ interface CloudflareCredentials {
 }
 const VERSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
+/** The version to return to: the one that was serving, and still deployable, before the current one. */
 export const selectPreviousWorkerVersion = (
   versions: ReadonlyArray<WorkerVersionSummary>,
-  currentVersionId: string | null,
-  targetVersionId: string | null,
+  releaseLine: ReadonlyArray<string>,
 ): string | null => {
-  const usable = versions.filter((version) => version.id !== "");
-  if (targetVersionId !== null && targetVersionId !== "") {
-    return usable.some((version) => version.id === targetVersionId) ? targetVersionId : null;
-  }
-  const effectiveCurrent = currentVersionId ?? usable[0]?.id ?? null;
-  if (effectiveCurrent === null) return null;
-  const currentIndex = usable.findIndex((version) => version.id === effectiveCurrent);
-  if (currentIndex < 0) return null;
-  return usable[currentIndex + 1]?.id ?? null;
+  const deployable = new Set(versions.map((version) => version.id));
+  return releaseLine.slice(0, -1).findLast((id) => deployable.has(id)) ?? null;
 };
 export const buildDeploymentPayload = (versionId: string, reason: string): DeploymentPayload => {
   if (!VERSION_ID_PATTERN.test(versionId)) throw new Error("rollback: invalid Worker version id");
@@ -48,11 +41,7 @@ export const buildDeploymentPayload = (versionId: string, reason: string): Deplo
 };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-export const selectCurrentDeploymentVersion = (result: unknown): string | null => {
-  let deployments: ReadonlyArray<unknown> = [];
-  if (isRecord(result) && Array.isArray(result.deployments)) deployments = result.deployments;
-  if (Array.isArray(result)) deployments = result;
-  const deployment = deployments[0];
+const primaryVersion = (deployment: unknown): string | null => {
   if (!isRecord(deployment) || !Array.isArray(deployment.versions)) return null;
   let selected: string | null = null;
   let highestPercentage = 0;
@@ -65,6 +54,22 @@ export const selectCurrentDeploymentVersion = (result: unknown): string | null =
     }
   }
   return selected;
+};
+/**
+ * The versions that led to the live one, oldest first and the live one last. Returning to an
+ * earlier version drops everything after it, so a rollback never lands on a release that was
+ * already rolled back.
+ */
+export const readReleaseLine = (result: unknown): ReadonlyArray<string> => {
+  if (!isRecord(result) || !Array.isArray(result.deployments)) return [];
+  let line: ReadonlyArray<string> = [];
+  for (const deployment of result.deployments.toReversed()) {
+    const versionId = primaryVersion(deployment);
+    if (versionId === null) continue;
+    const earlier = line.indexOf(versionId);
+    line = [...(earlier < 0 ? line : line.slice(0, earlier)), versionId];
+  }
+  return line;
 };
 const decodeJson = (text: string, context: string): unknown => {
   try {
@@ -107,17 +112,17 @@ const readCloudflareGet = async (url: string, token: string, context: string) =>
   const payload = decodeJson(await response.text(), context);
   return { response, payload };
 };
-const readCurrentDeploymentVersion = async (
+const fetchReleaseLine = async (
   credentials: CloudflareCredentials,
-): Promise<string | null> => {
+): Promise<ReadonlyArray<string>> => {
   const context = "list worker deployments";
   const { response, payload } = await readCloudflareGet(
-    scriptUrl(credentials, "deployments?per_page=1"),
+    scriptUrl(credentials, "deployments"),
     credentials.token,
     context,
   );
-  if (response.status === 404) return null;
-  return selectCurrentDeploymentVersion(readApiResult(payload, response.status, context));
+  if (response.status === 404) return [];
+  return readReleaseLine(readApiResult(payload, response.status, context));
 };
 const listWorkerVersions = async (
   credentials: CloudflareCredentials,
@@ -215,11 +220,11 @@ const writeOutputs = (entries: Readonly<Record<string, string>>, payload: unknow
 const emitVersionListing = async (
   credentials: CloudflareCredentials,
   versions: ReadonlyArray<WorkerVersionSummary>,
-  liveVersionId: string | null,
+  releaseLine: ReadonlyArray<string>,
   domain: string | null,
 ): Promise<void> => {
-  const currentVersionId = liveVersionId ?? versions[0]?.id ?? "";
-  const previousVersionId = selectPreviousWorkerVersion(versions, liveVersionId, null) ?? "";
+  const currentVersionId = releaseLine.at(-1) ?? "";
+  const previousVersionId = selectPreviousWorkerVersion(versions, releaseLine) ?? "";
   const workerUrl = await resolveWorkerUrl(credentials, domain);
   writeOutputs(
     {
@@ -230,11 +235,6 @@ const emitVersionListing = async (
     { currentVersionId, previousVersionId, workerUrl, versions },
   );
 };
-const credentialsFrom = (
-  accountId: string,
-  script: string,
-  token: string | null,
-): CloudflareCredentials | null => (token === null ? null : { accountId, script, token });
 const runRollback = async (argv: ReadonlyArray<string>): Promise<void> => {
   const options = parseOptions(argv);
   const accountId = requireValue(
@@ -243,30 +243,26 @@ const runRollback = async (argv: ReadonlyArray<string>): Promise<void> => {
   );
   const script = requireValue(emptyToNull(options.script), "--script");
   const token = emptyToNull(process.env.CLOUDFLARE_API_TOKEN);
-  const credentials = credentialsFrom(accountId, script, token);
+  const credentials = token === null ? null : { accountId, script, token };
   const listOnly = options.list === "true";
   const targetInput = emptyToNull(options["target-version"]);
   const domain = emptyToNull(process.env.CLOUDFLARE_DOMAIN);
   let versions: ReadonlyArray<WorkerVersionSummary> = [];
-  let liveVersionId: string | null = null;
+  let releaseLine: ReadonlyArray<string> = [];
   if (credentials !== null && (listOnly || targetInput === null)) {
-    const [listedVersions, currentLiveVersion] = await Promise.all([
+    [versions, releaseLine] = await Promise.all([
       listWorkerVersions(credentials),
-      readCurrentDeploymentVersion(credentials),
+      fetchReleaseLine(credentials),
     ]);
-    versions = listedVersions;
-    liveVersionId = currentLiveVersion;
   }
   if (listOnly) {
     if (credentials === null)
       throw new Error("rollback: CLOUDFLARE_API_TOKEN is required for --list");
-    await emitVersionListing(credentials, versions, liveVersionId, domain);
+    await emitVersionListing(credentials, versions, releaseLine, domain);
     return;
   }
   const reason = requireValue(emptyToNull(options.reason), "--reason");
-  const currentOverride = emptyToNull(options["current-version"]);
-  const targetVersion =
-    targetInput ?? selectPreviousWorkerVersion(versions, currentOverride ?? liveVersionId, null);
+  const targetVersion = targetInput ?? selectPreviousWorkerVersion(versions, releaseLine);
   if (targetVersion === null) throw new Error("rollback: no previous Worker version found");
   const payload = buildDeploymentPayload(targetVersion, reason);
   if (options["dry-run"] === "true") {

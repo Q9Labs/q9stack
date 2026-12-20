@@ -31,7 +31,7 @@ const HEAVY_TASKS: ReadonlyArray<CiTask> = [
   { name: "check", command: [bun, "run", "check"] },
   { name: "fallow", command: [bun, "run", "fallow"] },
   { name: "test", command: [bun, "run", "test"] },
-  { name: "build", command: [bun, "--cwd", "apps/web", "build"] },
+  { name: "build", command: [bun, "--cwd=apps/web", "run", "build"] },
 ];
 
 const runProcess = (task: CiTask): Promise<ProcessOutcome> =>

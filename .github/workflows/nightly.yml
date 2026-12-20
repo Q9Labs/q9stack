@@ -111,6 +111,17 @@ jobs:
         if: steps.credentials.outputs.cloudflare != 'true'
         run: echo "Nightly deploy skipped because CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Require Convex URLs alongside the deploy key
+        if: steps.credentials.outputs.cloudflare == 'true' && steps.credentials.outputs.convex == 'true'
+        env:
+          CONVEX_URL: ${{ vars.CONVEX_URL }}
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+        run: |
+          if [ -z "$CONVEX_URL" ] || [ -z "$CONVEX_SITE_URL" ]; then
+            echo "CONVEX_DEPLOY_KEY is set, so the CONVEX_URL and CONVEX_SITE_URL variables are required too. Without them the web app ships with accounts turned off."
+            exit 1
+          fi
+
       - name: Record live Worker version
         id: baseline
         if: steps.credentials.outputs.cloudflare == 'true'
@@ -137,7 +148,7 @@ jobs:
           CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
           VITE_CONVEX_URL: ${{ vars.CONVEX_URL }}
           RELEASE_TAG: ${{ needs.plan-and-gate.outputs.tag }}
-        run: bun --cwd infra run deploy:nightly
+        run: bun --cwd=infra run deploy:nightly
 
       - name: Record deployed Worker version
         id: deployed
@@ -155,7 +166,7 @@ jobs:
 
       - name: Smoke test nightly
         if: steps.credentials.outputs.cloudflare == 'true'
-        run: bun scripts/ops/smoke.ts --url "${{ steps.deployed.outputs.worker_url }}"
+        run: bun scripts/ops/smoke.ts --url "${{ steps.deployed.outputs.worker_url }}" --release "${{ needs.plan-and-gate.outputs.tag }}"
 
       - name: Roll back failed nightly deploy
         if: failure() && steps.baseline.outputs.current_version_id != ''
@@ -196,6 +207,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$RELEASE_TAG" -m "Nightly $RELEASE_TAG"
-          git push origin "$RELEASE_TAG"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "$RELEASE_TAG is already published."
+            exit 0
+          fi
+          if ! git rev-parse --quiet --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            git tag -a "$RELEASE_TAG" -m "Nightly $RELEASE_TAG"
+            git push origin "$RELEASE_TAG"
+          fi
           gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --prerelease --title "$RELEASE_TAG" --notes "Nightly build of $RELEASE_SHA." release-manifest.json web-build.tar.gz

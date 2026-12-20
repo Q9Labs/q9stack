@@ -32,18 +32,30 @@ The app opens on http://localhost:3000 without any accounts or secrets. `bun ins
 
 Releases run from GitHub Actions. **Nightly Release** deploys `main`, **Promote to Production** ships a nightly, and **Instant Rollback** undoes either one. Create a `nightly` and a `production` environment in the repository settings, and give each its own values:
 
-| Kind     | Name                                                | Needed for                                                               |
-| -------- | --------------------------------------------------- | ------------------------------------------------------------------------ |
-| Secret   | `CLOUDFLARE_API_TOKEN`                              | Every deploy. Needs Workers Scripts: Edit and Secrets Store: Edit        |
-| Variable | `CLOUDFLARE_ACCOUNT_ID`                             | Every deploy                                                             |
-| Secret   | `CONVEX_DEPLOY_KEY`                                 | Convex deploys. Use a separate Convex project for nightly                |
-| Variable | `CONVEX_URL`, `CONVEX_SITE_URL`                     | Connecting the web app to that Convex deployment                         |
-| Variable | `CLOUDFLARE_DOMAIN`                                 | Optional production domain. The token also needs access to its zone      |
-| Variable | `MANAGE_CLOUDFLARE_ZONE=true`, `CLOUDFLARE_ZONE_ID` | Optional zone hardening. Opt in from exactly one project per shared zone |
+| Kind     | Name                                                | Needed for                                                                                        |
+| -------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Secret   | `CLOUDFLARE_API_TOKEN`                              | Every deploy. Account permissions: Workers Scripts Edit, Secrets Store Edit                       |
+| Variable | `CLOUDFLARE_ACCOUNT_ID`                             | Every deploy                                                                                      |
+| Secret   | `CONVEX_DEPLOY_KEY`                                 | Convex deploys. Use a separate Convex project for nightly                                         |
+| Variable | `CONVEX_URL`, `CONVEX_SITE_URL`                     | Required with the deploy key. The `.convex.cloud` and `.convex.site` addresses of that deployment |
+| Variable | `CLOUDFLARE_DOMAIN`                                 | Optional production domain. The token also needs access to its zone                               |
+| Variable | `MANAGE_CLOUDFLARE_ZONE=true`, `CLOUDFLARE_ZONE_ID` | Optional zone hardening. Opt in from exactly one project per shared zone                          |
 
-Before the first deploy, set `SITE_URL` and `BETTER_AUTH_SECRET` on each Convex deployment, because Convex rejects the push without them. `SITE_URL` is the address people open, such as `https://my-product-web-nightly.<account>.workers.dev` for nightly. Then run **Nightly Release**, check the result, and run **Promote to Production**.
+Convex rejects a push until its deployment has `SITE_URL` and `BETTER_AUTH_SECRET`, so prepare each one before its first deploy. For nightly, from `packages/convex`:
 
-Promotion stops when a Convex value is missing. Tick `skip_convex` to ship the web app alone. The first deploy creates an `alchemy-state-store` Worker in the Cloudflare account, where Alchemy keeps its state for every project.
+```sh
+bunx convex project create my-product-nightly --team my-team
+bunx convex deployment create my-team:my-product-nightly:production --type prod --default
+bunx convex env set --deployment my-team:my-product-nightly:production SITE_URL https://my-product-web-nightly.my-subdomain.workers.dev
+openssl rand -base64 32 | bunx convex env set --deployment my-team:my-product-nightly:production BETTER_AUTH_SECRET
+bunx convex deployment token create ci --deployment my-team:my-product-nightly:production
+```
+
+The second command prints `CONVEX_URL`, and the last one prints `CONVEX_DEPLOY_KEY`. `SITE_URL` is the exact address people open, known before the Worker exists: `bun scripts/ops/project.ts nightly` prints the Worker name, and Cloudflare shows the account's `workers.dev` subdomain under Workers & Pages, where a new account picks one. Sign-up and sign-in fail with `Invalid origin` when `SITE_URL` does not match. Production uses its own project, the stage name `production`, and `CLOUDFLARE_DOMAIN` as its address when one is set.
+
+Then run **Nightly Release**, check the result, and run **Promote to Production**. Promotion stops when a Convex value is missing. Tick `skip_convex` to ship the web app alone. The first deploy creates an `alchemy-state-store` Worker and two secrets in the Cloudflare account, where Alchemy keeps its state for every project. Leave them in place when you delete one project.
+
+To deploy from a laptop, fill the Cloudflare section of `.env.local` and run `bun run infra:deploy --stage my-name`. It ships your local `CONVEX_URL`, so give it its own stage. Sign-in works there only once that Convex deployment's `SITE_URL` is the new Worker's address.
 
 ## Commands
 
@@ -53,6 +65,8 @@ bun run dev:convex    # Convex backend, pushing changes as you save
 bun run ci            # every check CI runs
 bun run e2e           # browser journeys against the running app
 ```
+
+Start the dev server with `VITE_AGENT_BRIDGE=true bun run dev` before `bun run e2e`. The flag puts `window.__q9Agent` on the page, so journeys can read and operate controls by component and label. Production builds leave it out even when the flag is set.
 
 ## Stack
 
@@ -64,6 +78,7 @@ bun run e2e           # browser journeys against the running app
 - **Design system:** Single CSS home with OKLCH light/dark tokens, motion/shape/space/type scales, and accessible UI SDK primitives (`packages/design-system`)
 - **Infrastructure:** Alchemy v2 on Cloudflare, with an opt-in zone policy of TLS 1.3 minimum (hybrid PQ `X25519MLKEM768`), 0-RTT off, HTTP/3 off, and ECH off for PTCL and corporate firewall reliability (`infra`)
 - **Verification:** `vp check`, Fallow (`dead-code`, `dupes`, `health`, `architecture`), `check-styles`, `check-suppressions`, `check-text`, `vp test`, and TesterArmy `e2e` (`apps/e2e`)
+- **Observability:** Redacted JSON logs and errors on the console. To add Axiom or Sentry, forward records from `sink` in `apps/web/src/lib/observability.ts`, and ship Convex lines with a Convex log stream
 
 ## License
 

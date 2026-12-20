@@ -1,6 +1,6 @@
 /// <reference types="vite-plus/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { api } from "./_generated/api";
 import schema from "./schema.ts";
 import { MAX_WORKSPACES_PER_OWNER } from "./workspaces.ts";
@@ -30,6 +30,23 @@ describe("workspaces", () => {
     await alice.mutation(api.workspaces.create, { slug: "acme", name: "  Acme  " });
     expect(await alice.query(api.workspaces.listMine, {})).toMatchObject([
       { slug: "acme", name: "Acme", ownerUserId: ALICE.subject },
+    ]);
+  });
+
+  it("logs the created workspace without its name or the owner's email", async () => {
+    const consoleLog = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const alice = startBackend().withIdentity({ ...ALICE, email: "alice@example.com" });
+    const workspaceId = await alice.mutation(api.workspaces.create, ACME);
+    const lines = consoleLog.mock.calls.map(([line]) => JSON.parse(String(line)));
+    consoleLog.mockRestore();
+    expect(lines).toEqual([
+      {
+        ts: expect.any(String),
+        level: "info",
+        event: "workspace.created",
+        service: expect.stringMatching(/-convex$/),
+        context: { workspaceId, slug: ACME.slug, ownerUserId: ALICE.subject },
+      },
     ]);
   });
 

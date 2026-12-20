@@ -42,9 +42,9 @@
   "type": "module",
   "scripts": {
     "prepare": "test ! -e .git || lefthook install",
-    "dev": "bun --cwd apps/web dev",
-    "dev:convex": "bun --cwd packages/convex run dev",
-    "build": "bun --cwd apps/web build",
+    "dev": "bun --cwd=apps/web run dev",
+    "dev:convex": "bun --cwd=packages/convex run dev",
+    "build": "bun --cwd=apps/web run build",
     "check": "vp check --deny-warnings",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
@@ -61,9 +61,9 @@
     "check:text": "bun scripts/check-text.ts",
     "check:generated": "bun scripts/check-generated.ts",
     "ci": "bun scripts/ci.ts",
-    "e2e": "bun --cwd apps/e2e run journey",
-    "infra:plan": "bun --cwd infra run plan",
-    "infra:deploy": "bun --cwd infra run deploy"
+    "e2e": "bun --cwd=apps/e2e run journey",
+    "infra:plan": "bun --env-file=../.env.local --cwd=infra run plan",
+    "infra:deploy": "bun --env-file=../.env.local --cwd=infra run deploy"
   },
   "devDependencies": {
     "@types/node": "catalog:",

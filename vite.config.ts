@@ -113,6 +113,7 @@ export default defineConfig({
   test: {
     pool: "threads",
     isolate: false,
+    silent: "passed-only",
     include: [
       "packages/**/*.test.{ts,tsx}",
       "apps/web/**/*.test.{ts,tsx}",

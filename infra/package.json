@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "plan": "alchemy plan --config alchemy.run.ts --no-input",
-    "deploy": "alchemy deploy --config alchemy.run.ts --no-input --yes",
+    "deploy": "alchemy deploy --config alchemy.run.ts --no-input --yes --force",
     "plan:nightly": "alchemy plan --config alchemy.run.ts --no-input --stage nightly",
-    "deploy:nightly": "alchemy deploy --config alchemy.run.ts --no-input --yes --stage nightly",
+    "deploy:nightly": "alchemy deploy --config alchemy.run.ts --no-input --yes --force --stage nightly",
     "plan:prod": "alchemy plan --config alchemy.run.ts --no-input --stage production",
-    "deploy:prod": "alchemy deploy --config alchemy.run.ts --no-input --yes --stage production"
+    "deploy:prod": "alchemy deploy --config alchemy.run.ts --no-input --yes --force --stage production"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",

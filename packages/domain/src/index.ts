@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+export { createObserver, type LogRecord, type LogSink, type Observer } from "./observability.ts";
+
 export const ThemeMode = Schema.Literals(["light", "dark"]);
 export type ThemeMode = typeof ThemeMode.Type;
 

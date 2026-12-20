@@ -9,7 +9,9 @@ import {
 } from "@q9stack/design-system";
 import {
   createRootRoute,
+  type ErrorComponentProps,
   HeadContent,
+  lazyRouteComponent,
   Link,
   Outlet,
   Scripts,
@@ -17,8 +19,9 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { catalogForLocale, CopyProvider, useCopy } from "../copy/copy.tsx";
-import { BackendProvider } from "../lib/backend.tsx";
+import { isBackendConfigured } from "../lib/backendConfig.ts";
 import { readLocale } from "../lib/locale.ts";
+import { reportRouteError } from "../lib/observability.ts";
 import styles from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -31,21 +34,17 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: "stylesheet", href: styles }],
   }),
-  component: RootLayout,
+  component: isBackendConfigured
+    ? lazyRouteComponent(() => import("../lib/backend.tsx"), "BackendLayout")
+    : Outlet,
   errorComponent: RootError,
   notFoundComponent: RootNotFound,
   shellComponent: RootDocument,
 });
 
-function RootLayout() {
-  return (
-    <BackendProvider>
-      <Outlet />
-    </BackendProvider>
-  );
-}
-
-function RootError() {
+export function RootError({ error }: ErrorComponentProps) {
+  // The server renders this once. In the browser, the router's defaultOnCatch reports instead.
+  if (import.meta.env.SSR) reportRouteError(error);
   const copy = useCopy();
   const router = useRouter();
   return (

@@ -124,9 +124,9 @@ jobs:
           git checkout --detach "$TARGET_SHA"
           bun install --frozen-lockfile
           if [ "$ENVIRONMENT" = "production" ]; then
-            bun --cwd infra run deploy:prod
+            bun --cwd=infra run deploy:prod
           else
-            bun --cwd infra run deploy:nightly
+            bun --cwd=infra run deploy:nightly
           fi
 
       - name: Record fallback Worker version
@@ -142,6 +142,7 @@ jobs:
         env:
           FAST_URL: ${{ steps.fast.outputs.worker_url }}
           FALLBACK_URL: ${{ steps.fallback_live.outputs.worker_url }}
+          FALLBACK_TAG: ${{ steps.tags.outputs.target_tag }}
         run: |
           smoke_url="$FALLBACK_URL"
           if [ -z "$smoke_url" ]; then smoke_url="$FAST_URL"; fi
@@ -149,7 +150,9 @@ jobs:
             echo "no deployment URL is available for smoke verification"
             exit 1
           fi
-          bun scripts/ops/smoke.ts --url "$smoke_url"
+          args=(--url "$smoke_url")
+          if [ -n "$FALLBACK_URL" ]; then args+=(--release "$FALLBACK_TAG"); fi
+          bun scripts/ops/smoke.ts "${args[@]}"
 
       - name: Print rollback summary
         if: always()
