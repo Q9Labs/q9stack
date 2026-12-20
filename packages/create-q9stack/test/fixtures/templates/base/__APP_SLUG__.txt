@@ -1,1 +1,0 @@
-The app slug is __APP_SLUG__.

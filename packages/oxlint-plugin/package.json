@@ -1,0 +1,14 @@
+{
+  "name": "@q9stack/oxlint-plugin",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

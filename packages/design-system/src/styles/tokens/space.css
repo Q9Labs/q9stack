@@ -1,0 +1,26 @@
+/* 4/8pt rhythm. Layout widths are the only non-spacing lengths promoted to tokens. */
+:root {
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  --control-sm: 30px;
+  --control-md: 36px;
+  --control-lg: 44px;
+  --touch-target: 44px;
+
+  --width-narrow: 560px;
+  --width-default: 760px;
+  --width-wide: 1120px;
+  --width-sidebar: 232px;
+  --width-drawer: 420px;
+  --width-dialog: 440px;
+  --width-toast: 360px;
+}

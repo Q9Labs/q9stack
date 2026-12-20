@@ -1,9 +1,0 @@
-{
-  "extends": "@q9labsai/config-tsconfig/tsconfig.node.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "outDir": "dist"
-  },
-  "include": ["src", "test", "*.config.ts"],
-  "exclude": ["dist"]
-}

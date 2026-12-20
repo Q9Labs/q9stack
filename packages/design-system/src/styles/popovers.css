@@ -1,0 +1,180 @@
+/* Popups render in place in the top layer, so they reset the text styles of whatever opened them. */
+.q9-popover,
+.q9-menu,
+.q9-tooltip {
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+  text-align: start;
+  white-space: normal;
+}
+
+.q9-popover,
+.q9-menu {
+  box-sizing: border-box;
+  max-block-size: var(--available-height);
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--r-card);
+  background-color: var(--raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.q9-popover[data-starting-style],
+.q9-popover[data-ending-style],
+.q9-menu[data-starting-style],
+.q9-menu[data-ending-style],
+.q9-tooltip[data-starting-style],
+.q9-tooltip[data-ending-style] {
+  opacity: 0;
+  transform: var(--enter);
+}
+
+.q9-popover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  inline-size: max-content;
+  max-inline-size: min(var(--width-toast), calc(100vw - var(--space-32)));
+  padding: var(--space-16);
+}
+
+.q9-popover-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.q9-menu {
+  min-inline-size: calc(var(--width-sidebar) - var(--space-32));
+  padding: var(--space-4);
+  outline: 0;
+}
+
+.q9-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--control-md);
+  padding-inline: var(--space-12);
+  border-radius: var(--r-control);
+  color: var(--text);
+  font-size: var(--type-body);
+  line-height: var(--leading-snug);
+  cursor: default;
+  outline: 0;
+  user-select: none;
+}
+
+.q9-menu-item[data-highlighted] {
+  background-color: var(--row-hover);
+}
+
+.q9-menu-item[data-destructive] {
+  color: var(--danger-text);
+}
+
+.q9-menu-item[data-destructive][data-highlighted] {
+  background-color: var(--danger-soft);
+}
+
+.q9-menu-item[data-disabled] {
+  color: var(--text-3);
+}
+
+.q9-menu-separator {
+  block-size: var(--stroke-thin);
+  margin-block: var(--space-4);
+  margin-inline: calc(var(--space-4) * -1);
+  background-color: var(--line);
+}
+
+@media (pointer: coarse) {
+  .q9-menu-item {
+    min-block-size: var(--touch-target);
+  }
+}
+
+.q9-tooltip {
+  max-inline-size: calc(var(--width-sidebar) + var(--space-32));
+  padding-block: var(--space-4);
+  padding-inline: var(--space-8);
+  border-radius: var(--r-control);
+  background-color: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--type-caption);
+  line-height: var(--leading-snug);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.q9-tooltip[data-instant] {
+  transition: none;
+}
+
+.q9-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.q9-tabs-list {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--space-4);
+  border-radius: var(--r-control);
+  background-color: var(--soft);
+}
+
+.q9-tabs-tab {
+  min-block-size: calc(var(--control-sm) - var(--space-4));
+  padding-block: 0;
+  padding-inline: var(--space-12);
+  border: 0;
+  border-radius: var(--r-inner);
+  background-color: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.q9-tabs-tab[data-selected] {
+  background-color: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .q9-tabs-tab:hover:not([data-selected]) {
+    color: var(--text);
+  }
+}
+
+@media (pointer: coarse) {
+  .q9-tabs-tab {
+    min-block-size: var(--touch-target);
+  }
+}
+
+.q9-tabs-panel {
+  outline-offset: var(--space-4);
+}

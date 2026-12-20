@@ -1,0 +1,29 @@
+{
+  "name": "@q9stack/convex",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./api": "./src/_generated/api.js",
+    "./auth-settings": "./src/authSettings.ts",
+    "./dataModel": "./src/_generated/dataModel.d.ts",
+    "./schema": "./src/schema.ts"
+  },
+  "scripts": {
+    "dev": "convex dev",
+    "codegen": "convex codegen",
+    "deploy": "convex deploy"
+  },
+  "dependencies": {
+    "@convex-dev/better-auth": "catalog:",
+    "@q9stack/domain": "workspace:*",
+    "better-auth": "catalog:",
+    "convex": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "convex-test": "catalog:",
+    "typescript": "catalog:"
+  }
+}

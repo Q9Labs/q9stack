@@ -1,0 +1,201 @@
+name: Nightly Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Cut a nightly even when main has not advanced
+        type: boolean
+        default: false
+      skip_deploy:
+        description: Run the gate without deploying
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-nightly
+  cancel-in-progress: false
+
+jobs:
+  plan-and-gate:
+    name: Plan and zero-secret gate
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 12
+    outputs:
+      should_cut: ${{ steps.decide.outputs.should_cut }}
+      reason: ${{ steps.decide.outputs.reason }}
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Resolve latest nightly
+        id: resolve
+        run: |
+          tag="$(git tag --list 'nightly-*' --sort=-creatordate | head -n 1)"
+          sha=""
+          if [ -n "$tag" ]; then sha="$(git rev-list -n 1 "$tag")"; fi
+          {
+            echo "latest_tag=$tag"
+            echo "latest_sha=$sha"
+            echo "head_sha=$GITHUB_SHA"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Decide whether to cut nightly
+        id: decide
+        env:
+          FORCE_INPUT: ${{ inputs.force }}
+          LATEST_SHA: ${{ steps.resolve.outputs.latest_sha }}
+        run: |
+          args=(--head-sha "$GITHUB_SHA")
+          if [ -n "$LATEST_SHA" ]; then args+=(--latest-nightly-sha "$LATEST_SHA"); fi
+          if [ "$FORCE_INPUT" = "true" ]; then args+=(--force); fi
+          bun scripts/ops/release.ts should-cut "${args[@]}"
+
+      - name: Format nightly tag
+        id: tag
+        if: steps.decide.outputs.should_cut == 'true'
+        run: bun scripts/ops/release.ts tag --channel nightly --sha "$GITHUB_SHA"
+
+      - name: Run zero-secret CI gate
+        run: bun run ci
+
+  deploy-nightly:
+    name: Deploy nightly
+    needs: plan-and-gate
+    if: needs.plan-and-gate.outputs.should_cut == 'true' && inputs.skip_deploy != true
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    environment: nightly
+    permissions:
+      contents: write
+    outputs:
+      worker_version_id: ${{ steps.deployed.outputs.current_version_id }}
+      stage_url: ${{ steps.deployed.outputs.worker_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan-and-gate.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Resolve Worker name
+        id: worker
+        run: bun scripts/ops/project.ts nightly
+
+      - name: Detect deployment credentials
+        id: credentials
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          convex=false
+          cloudflare=false
+          if [ -n "$CONVEX_DEPLOY_KEY" ]; then convex=true; fi
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then cloudflare=true; fi
+          {
+            echo "convex=$convex"
+            echo "cloudflare=$cloudflare"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Skip deploy without Cloudflare credentials
+        if: steps.credentials.outputs.cloudflare != 'true'
+        run: echo "Nightly deploy skipped because CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record live Worker version
+        id: baseline
+        if: steps.credentials.outputs.cloudflare == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: bun scripts/ops/rollback.ts --list --account-id "$CLOUDFLARE_ACCOUNT_ID" --script "${{ steps.worker.outputs.worker_name }}"
+
+      - name: Deploy Convex
+        if: steps.credentials.outputs.cloudflare == 'true' && steps.credentials.outputs.convex == 'true'
+        working-directory: packages/convex
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          RELEASE_TAG: ${{ needs.plan-and-gate.outputs.tag }}
+        run: bunx convex deploy --message "nightly $RELEASE_TAG"
+
+      - name: Deploy web with Alchemy
+        id: deploy
+        if: steps.credentials.outputs.cloudflare == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CONVEX_URL: ${{ vars.CONVEX_URL }}
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+          VITE_CONVEX_URL: ${{ vars.CONVEX_URL }}
+          RELEASE_TAG: ${{ needs.plan-and-gate.outputs.tag }}
+        run: bun --cwd infra run deploy:nightly
+
+      - name: Record deployed Worker version
+        id: deployed
+        if: steps.credentials.outputs.cloudflare == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: bun scripts/ops/rollback.ts --list --account-id "$CLOUDFLARE_ACCOUNT_ID" --script "${{ steps.worker.outputs.worker_name }}"
+
+      - name: Validate deployment outputs
+        if: steps.credentials.outputs.cloudflare == 'true'
+        run: |
+          test -n "${{ steps.deployed.outputs.worker_url }}"
+          test -n "${{ steps.deployed.outputs.current_version_id }}"
+
+      - name: Smoke test nightly
+        if: steps.credentials.outputs.cloudflare == 'true'
+        run: bun scripts/ops/smoke.ts --url "${{ steps.deployed.outputs.worker_url }}"
+
+      - name: Roll back failed nightly deploy
+        if: failure() && steps.baseline.outputs.current_version_id != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ steps.baseline.outputs.current_version_id }}
+          DEPLOY_URL: ${{ steps.deployed.outputs.worker_url }}
+          BASELINE_URL: ${{ steps.baseline.outputs.worker_url }}
+        run: |
+          bun scripts/ops/rollback.ts --account-id "$CLOUDFLARE_ACCOUNT_ID" --script "${{ steps.worker.outputs.worker_name }}" --target-version "$PREVIOUS_VERSION" --reason "nightly deploy or smoke failure"
+          smoke_url="$DEPLOY_URL"
+          if [ -z "$smoke_url" ]; then smoke_url="$BASELINE_URL"; fi
+          bun scripts/ops/smoke.ts --url "$smoke_url"
+
+      - name: Build release manifest and artifact
+        if: steps.credentials.outputs.cloudflare == 'true'
+        env:
+          RELEASE_TAG: ${{ needs.plan-and-gate.outputs.tag }}
+          RELEASE_SHA: ${{ needs.plan-and-gate.outputs.sha }}
+          STAGE_URL: ${{ steps.deployed.outputs.worker_url }}
+          WORKER_VERSION: ${{ steps.deployed.outputs.current_version_id }}
+          PREVIOUS_VERSION: ${{ steps.baseline.outputs.current_version_id }}
+          CONVEX_PRESENT: ${{ steps.credentials.outputs.convex }}
+        run: |
+          test -d apps/web/dist
+          tar -czf web-build.tar.gz -C apps/web dist
+          convex_deployed=false
+          if [ "$CONVEX_PRESENT" = "true" ]; then convex_deployed=true; fi
+          bun scripts/ops/release.ts manifest --channel nightly --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --stage-url "$STAGE_URL" --worker-name "${{ steps.worker.outputs.worker_name }}" --worker-version-id "$WORKER_VERSION" --previous-worker-version-id "$PREVIOUS_VERSION" --convex-deployed "$convex_deployed" --out release-manifest.json
+
+      - name: Tag and publish nightly release
+        if: steps.credentials.outputs.cloudflare == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.plan-and-gate.outputs.tag }}
+          RELEASE_SHA: ${{ needs.plan-and-gate.outputs.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$RELEASE_TAG" -m "Nightly $RELEASE_TAG"
+          git push origin "$RELEASE_TAG"
+          gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --prerelease --title "$RELEASE_TAG" --notes "Nightly build of $RELEASE_SHA." release-manifest.json web-build.tar.gz

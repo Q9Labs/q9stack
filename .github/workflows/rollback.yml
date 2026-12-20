@@ -1,0 +1,166 @@
+name: Instant Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to roll back
+        required: true
+        type: choice
+        options:
+          - production
+          - nightly
+      target_tag:
+        description: Release tag to redeploy when no version id is given
+        required: false
+        type: string
+      target_version_id:
+        description: Cloudflare Worker version for the instant traffic switch
+        required: false
+        type: string
+      reason:
+        description: Reason recorded on the Cloudflare deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back ${{ inputs.environment }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 12
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Resolve Worker name
+        id: worker
+        run: bun scripts/ops/project.ts "${{ inputs.environment }}"
+
+      - name: Detect Cloudflare credentials
+        id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cloudflare=false
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then cloudflare=true; fi
+          echo "cloudflare=$cloudflare" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve fallback release tag
+        id: tags
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_TARGET_TAG: ${{ inputs.target_tag }}
+        run: |
+          prefix=prod
+          if [ "$ENVIRONMENT" = "nightly" ]; then prefix=nightly; fi
+          tag_lines="$(git tag --list "$prefix-*" --sort=-creatordate)"
+          current="$(printf '%s\n' "$tag_lines" | head -n 1)"
+          csv="$(printf '%s\n' "$tag_lines" | paste -sd, -)"
+          args=(--tags "$csv" --channel "$prefix")
+          if [ -n "$current" ]; then args+=(--current-tag "$current"); fi
+          if [ -n "$INPUT_TARGET_TAG" ]; then args+=(--requested-tag "$INPUT_TARGET_TAG"); fi
+          bun scripts/ops/release.ts select-rollback "${args[@]}"
+          target_tag="$(sed -n 's/^target_tag=//p' "$GITHUB_OUTPUT" | tail -n 1)"
+          if [ -n "$target_tag" ]; then
+            echo "target_sha=$(git rev-list -n 1 "$target_tag")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instantly switch Cloudflare Worker traffic
+        id: fast
+        if: steps.credentials.outputs.cloudflare == 'true' && (inputs.target_version_id != '' || inputs.target_tag == '')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DOMAIN: ${{ inputs.environment == 'production' && vars.CLOUDFLARE_DOMAIN || '' }}
+          TARGET_VERSION: ${{ inputs.target_version_id }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          set +e
+          args=(--account-id "$CLOUDFLARE_ACCOUNT_ID" --script "${{ steps.worker.outputs.worker_name }}" --reason "$REASON")
+          if [ -n "$TARGET_VERSION" ]; then args+=(--target-version "$TARGET_VERSION"); fi
+          bun scripts/ops/rollback.ts "${args[@]}"
+          status=$?
+          succeeded=false
+          if [ "$status" -eq 0 ]; then succeeded=true; fi
+          {
+            echo "attempted=true"
+            echo "succeeded=$succeeded"
+          } >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Redeploy fallback release tag
+        id: fallback
+        if: steps.fast.outputs.succeeded != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ inputs.environment == 'production' && vars.CLOUDFLARE_ZONE_ID || '' }}
+          MANAGE_CLOUDFLARE_ZONE: ${{ inputs.environment == 'production' && vars.MANAGE_CLOUDFLARE_ZONE || '' }}
+          CONVEX_URL: ${{ vars.CONVEX_URL }}
+          CONVEX_SITE_URL: ${{ vars.CONVEX_SITE_URL }}
+          VITE_CONVEX_URL: ${{ vars.CONVEX_URL }}
+          RELEASE_TAG: ${{ steps.tags.outputs.target_tag }}
+          CLOUDFLARE_DOMAIN: ${{ inputs.environment == 'production' && vars.CLOUDFLARE_DOMAIN || '' }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          TARGET_TAG: ${{ steps.tags.outputs.target_tag }}
+          TARGET_SHA: ${{ steps.tags.outputs.target_sha }}
+        run: |
+          if [ -z "$TARGET_TAG" ] || [ -z "$TARGET_SHA" ]; then
+            echo "no fallback release tag is available"
+            exit 1
+          fi
+          git checkout --detach "$TARGET_SHA"
+          bun install --frozen-lockfile
+          if [ "$ENVIRONMENT" = "production" ]; then
+            bun --cwd infra run deploy:prod
+          else
+            bun --cwd infra run deploy:nightly
+          fi
+
+      - name: Record fallback Worker version
+        id: fallback_live
+        if: steps.fast.outputs.succeeded != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DOMAIN: ${{ inputs.environment == 'production' && vars.CLOUDFLARE_DOMAIN || '' }}
+        run: bun scripts/ops/rollback.ts --list --account-id "$CLOUDFLARE_ACCOUNT_ID" --script "${{ steps.worker.outputs.worker_name }}"
+
+      - name: Smoke test recovered deployment
+        env:
+          FAST_URL: ${{ steps.fast.outputs.worker_url }}
+          FALLBACK_URL: ${{ steps.fallback_live.outputs.worker_url }}
+        run: |
+          smoke_url="$FALLBACK_URL"
+          if [ -z "$smoke_url" ]; then smoke_url="$FAST_URL"; fi
+          if [ -z "$smoke_url" ]; then
+            echo "no deployment URL is available for smoke verification"
+            exit 1
+          fi
+          bun scripts/ops/smoke.ts --url "$smoke_url"
+
+      - name: Print rollback summary
+        if: always()
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          FAST_SUCCEEDED: ${{ steps.fast.outputs.succeeded }}
+          TARGET_VERSION: ${{ steps.fast.outputs.target_version_id }}
+          TARGET_TAG: ${{ steps.tags.outputs.target_tag }}
+        run: |
+          echo "Rollback environment: $ENVIRONMENT"
+          echo "Fast Cloudflare Worker version switch succeeded: $FAST_SUCCEEDED"
+          echo "Worker version target: $TARGET_VERSION"
+          echo "Fallback release tag: $TARGET_TAG"
+          echo "Convex uses expand-only schema changes. A traffic rollback never narrows schema; fix incompatible data with a new expand-only deployment."

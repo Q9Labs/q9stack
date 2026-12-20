@@ -1,4 +1,0 @@
-pre-commit:
-  commands:
-    quality-gate:
-      run: pnpm q9gate run --staged

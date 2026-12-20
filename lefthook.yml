@@ -1,7 +1,14 @@
 pre-commit:
+  parallel: true
   commands:
-    gate:
-      run: ./node_modules/.bin/q9gate run --staged
-      skip:
-        # Fresh clone / lanes before the gate package is built: commit must not break.
-        - run: test ! -x node_modules/.bin/q9gate
+    staged-format:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}"
+      run: bunx vp fmt --check {staged_files}
+    staged-lint:
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: bunx vp lint --deny-warnings {staged_files}
+    staged-secrets:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks protect --staged --redact --no-banner
+        fi

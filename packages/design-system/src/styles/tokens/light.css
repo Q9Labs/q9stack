@@ -1,0 +1,53 @@
+/* Light theme: semantic roles over palette.css. Components read only these names. */
+:root {
+  color-scheme: light;
+
+  /* Luminance ladder: page, chrome, content, floating, quiet fill. */
+  --bg: var(--gray-25);
+  --surface: var(--gray-50);
+  --card: var(--gray-0);
+  --raised: var(--gray-0);
+  --soft: var(--gray-100);
+  --row-hover: color-mix(in oklch, var(--gray-1000) 4.5%, transparent);
+  --row-active: color-mix(in oklch, var(--gray-1000) 8%, transparent);
+
+  --line: var(--gray-150);
+  --line-strong: var(--gray-200);
+  --control-line: var(--gray-300);
+
+  --text: var(--gray-950);
+  --text-2: var(--gray-700);
+  --text-3: var(--gray-600);
+
+  --ink: var(--gray-900);
+  --on-ink: var(--gray-0);
+
+  --accent: var(--blue-500);
+  --on-accent: var(--gray-0);
+  --accent-soft: var(--blue-50);
+  --accent-text: var(--blue-600);
+
+  --success: var(--green-600);
+  --success-soft: var(--green-50);
+  --success-text: var(--green-600);
+  --warning: var(--amber-400);
+  --warning-soft: var(--amber-50);
+  --warning-text: var(--amber-600);
+  --danger: var(--red-500);
+  --on-danger: var(--gray-0);
+  --danger-soft: var(--red-50);
+  --danger-text: var(--red-600);
+
+  --knob: var(--gray-0);
+  --scrim: color-mix(in oklch, var(--gray-1000) 28%, transparent);
+  --focus-ring: var(--blue-500);
+
+  --shadow-card: 0 1px 2px color-mix(in oklch, var(--gray-1000) 4%, transparent);
+  --shadow-raised:
+    0 0 0 1px color-mix(in oklch, var(--gray-1000) 6%, transparent),
+    0 4px 12px -2px color-mix(in oklch, var(--gray-1000) 10%, transparent);
+  --shadow-overlay:
+    0 0 0 1px color-mix(in oklch, var(--gray-1000) 6%, transparent),
+    0 24px 48px -12px color-mix(in oklch, var(--gray-1000) 22%, transparent);
+  --shadow-knob: 0 1px 2px color-mix(in oklch, var(--gray-1000) 22%, transparent);
+}

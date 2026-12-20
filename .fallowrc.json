@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    "vite.config.ts",
+    "scripts/*.ts",
+    "scripts/ops/*.ts",
+    "apps/web/vite.config.ts",
+    "apps/web/src/start.ts",
+    "apps/e2e/e2e.config.ts",
+    "apps/e2e/tests/**/*.ts",
+    "infra/alchemy.run.ts"
+  ],
+  "workspaces": {
+    "patterns": ["apps/*", "packages/*", "infra"]
+  },
+  "ignorePatterns": ["**/_generated/**", "**/routeTree.gen.ts", "**/.output/**", "**/.alchemy/**"],
+  "ignoreDependencies": [
+    "@effect/vitest",
+    "@effect/platform-bun",
+    "@effect/platform-node",
+    "react-dom"
+  ],
+  "duplicates": {
+    "minOccurrences": 2,
+    "minLines": 8,
+    "minTokens": 60,
+    "ignore": ["**/*.test.{ts,tsx}", "**/_generated/**", "**/routeTree.gen.ts"]
+  },
+  "health": {
+    "maxCyclomatic": 15,
+    "maxCognitive": 15,
+    "maxCrap": 999,
+    "maxUnitSize": 80,
+    "maxFileLines": 300,
+    "ignore": ["**/*.test.{ts,tsx}", "**/_generated/**", "**/routeTree.gen.ts"]
+  },
+  "boundaries": {
+    "zones": [
+      { "name": "domain", "patterns": ["packages/domain/src/**"] },
+      { "name": "design-system", "patterns": ["packages/design-system/src/**"] },
+      { "name": "convex", "patterns": ["packages/convex/src/**"] },
+      { "name": "oxlint-plugin", "patterns": ["packages/oxlint-plugin/src/**"] },
+      { "name": "web", "patterns": ["apps/web/src/**"] },
+      { "name": "e2e", "patterns": ["apps/e2e/**"] },
+      { "name": "infra", "patterns": ["infra/**"] },
+      { "name": "scripts", "patterns": ["scripts/**"] }
+    ],
+    "rules": [
+      { "from": "domain", "allow": ["domain"] },
+      { "from": "design-system", "allow": ["design-system"] },
+      { "from": "convex", "allow": ["convex", "domain"] },
+      { "from": "oxlint-plugin", "allow": ["oxlint-plugin"] },
+      { "from": "web", "allow": ["web", "domain", "design-system", "convex"] },
+      { "from": "e2e", "allow": ["e2e"] },
+      { "from": "infra", "allow": ["infra", "domain", "scripts"] },
+      { "from": "scripts", "allow": ["scripts"] }
+    ]
+  }
+}

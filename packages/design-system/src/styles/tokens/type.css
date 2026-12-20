@@ -1,0 +1,26 @@
+/* Six display sizes on a ~1.25 ratio, plus the 16px input floor that stops iOS focus zoom. */
+:root {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --type-caption: 12px;
+  --type-small: 13px;
+  --type-body: 14.5px;
+  --type-input: 16px;
+  --type-title: 18px;
+  --type-heading: 23px;
+  --type-display: 30px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-body: 1.55;
+
+  --tracking-display: -0.025em;
+  --tracking-tight: -0.012em;
+  --tracking-normal: 0em;
+}

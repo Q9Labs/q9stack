@@ -1,0 +1,50 @@
+{
+  "groups": [
+    { "css": "type.css", "tsx": "typography.tsx", "families": ["q9-heading", "q9-text"] },
+    { "css": "buttons.css", "tsx": "controls.tsx", "families": ["q9-button", "q9-icon-button"] },
+    {
+      "css": "fields.css",
+      "tsx": "fields.tsx",
+      "families": ["q9-field", "q9-input", "q9-textarea", "q9-select", "q9-checkbox", "q9-switch"]
+    },
+    {
+      "css": "feedback.css",
+      "tsx": "feedback.tsx",
+      "families": [
+        "q9-badge",
+        "q9-alert",
+        "q9-spinner",
+        "q9-skeleton",
+        "q9-avatar",
+        "q9-separator",
+        "q9-kbd"
+      ]
+    },
+    { "css": "table.css", "tsx": "table.tsx", "families": ["q9-table"] },
+    {
+      "css": "overlays.css",
+      "tsx": "overlays.tsx",
+      "families": ["q9-backdrop", "q9-dialog", "q9-drawer"]
+    },
+    {
+      "css": "popovers.css",
+      "tsx": "popovers.tsx",
+      "families": ["q9-popover", "q9-menu", "q9-tooltip", "q9-tabs"]
+    },
+    { "css": "toast.css", "tsx": "provider.tsx", "families": ["q9-toast"] },
+    {
+      "css": "layout.css",
+      "tsx": "layout.tsx",
+      "families": [
+        "q9-shell",
+        "q9-nav",
+        "q9-surface",
+        "q9-container",
+        "q9-stack",
+        "q9-row",
+        "q9-card",
+        "q9-empty"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+.q9-table-frame {
+  overflow: auto;
+  max-inline-size: 100%;
+  border: var(--stroke-thin) solid var(--line);
+  border-radius: var(--r-card);
+  background-color: var(--card);
+  overscroll-behavior-inline: contain;
+}
+
+.q9-table-frame[data-max-height] {
+  max-block-size: min(70dvh, calc(var(--width-narrow) + var(--space-64)));
+}
+
+.q9-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--text);
+  font-size: var(--type-body);
+  line-height: var(--leading-snug);
+}
+
+.q9-table-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-base);
+  padding-block: var(--space-8);
+  padding-inline: var(--space-16);
+  border-block-end: var(--stroke-thin) solid var(--line);
+  background-color: var(--surface);
+  color: var(--text-2);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.q9-table-cell {
+  padding-block: var(--space-12);
+  padding-inline: var(--space-16);
+  border-block-end: var(--stroke-thin) solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.q9-table-row:last-child .q9-table-cell {
+  border-block-end: 0;
+}
+
+.q9-table-header[data-numeric],
+.q9-table-cell[data-numeric] {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.q9-table-cell[data-numeric] {
+  font-family: var(--font-mono);
+  font-size: var(--type-small);
+}
+
+.q9-table-row[data-selected] .q9-table-cell {
+  background-color: var(--row-active);
+}
+
+@media (hover: hover) {
+  .q9-table-body .q9-table-row:hover .q9-table-cell {
+    background-color: var(--row-hover);
+  }
+}

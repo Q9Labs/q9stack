@@ -1,0 +1,52 @@
+/* Dark theme: the sidebar sits below the page, content and floating layers step up in light. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: var(--gray-950);
+  --surface: var(--gray-975);
+  --card: var(--gray-925);
+  --raised: var(--gray-900);
+  --soft: var(--gray-850);
+  --row-hover: color-mix(in oklch, var(--gray-0) 6%, transparent);
+  --row-active: color-mix(in oklch, var(--gray-0) 10%, transparent);
+
+  --line: var(--gray-850);
+  --line-strong: var(--gray-800);
+  --control-line: var(--gray-800);
+
+  --text: var(--gray-50);
+  --text-2: var(--gray-350);
+  --text-3: var(--gray-450);
+
+  --ink: var(--gray-50);
+  --on-ink: var(--gray-950);
+
+  --accent: var(--blue-400);
+  --on-accent: var(--gray-1000);
+  --accent-soft: var(--blue-950);
+  --accent-text: var(--blue-300);
+
+  --success: var(--green-400);
+  --success-soft: var(--green-950);
+  --success-text: var(--green-300);
+  --warning: var(--amber-400);
+  --warning-soft: var(--amber-950);
+  --warning-text: var(--amber-300);
+  --danger: var(--red-400);
+  --on-danger: var(--gray-1000);
+  --danger-soft: var(--red-950);
+  --danger-text: var(--red-300);
+
+  --knob: var(--gray-0);
+  --scrim: color-mix(in oklch, var(--gray-1000) 60%, transparent);
+  --focus-ring: var(--blue-400);
+
+  --shadow-card: 0 1px 2px color-mix(in oklch, var(--gray-1000) 30%, transparent);
+  --shadow-raised:
+    0 0 0 1px color-mix(in oklch, var(--gray-0) 7%, transparent),
+    0 8px 20px -4px color-mix(in oklch, var(--gray-1000) 55%, transparent);
+  --shadow-overlay:
+    0 0 0 1px color-mix(in oklch, var(--gray-0) 8%, transparent),
+    0 24px 56px -12px color-mix(in oklch, var(--gray-1000) 70%, transparent);
+  --shadow-knob: 0 1px 2px color-mix(in oklch, var(--gray-1000) 45%, transparent);
+}

@@ -1,0 +1,165 @@
+.q9-button {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-block-size: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-12);
+  border: var(--stroke-thin) solid var(--control-line);
+  border-radius: var(--r-control);
+  background-color: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-body);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.q9-button[data-size="sm"] {
+  min-block-size: var(--control-sm);
+  padding-inline: var(--space-8);
+  font-size: var(--type-small);
+}
+
+.q9-button[data-size="lg"] {
+  min-block-size: var(--control-lg);
+  padding-inline: var(--space-16);
+}
+
+.q9-button[data-tone="primary"],
+.q9-button[data-tone="accent"],
+.q9-button[data-tone="danger"],
+.q9-button[data-tone="ghost"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.q9-button[data-tone="primary"] {
+  background-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.q9-button[data-tone="accent"] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.q9-button[data-tone="danger"] {
+  background-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.q9-button[data-tone="ghost"] {
+  background-color: transparent;
+  color: var(--text-2);
+}
+
+.q9-button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: var(--press);
+}
+
+.q9-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.q9-button[data-loading] {
+  cursor: progress;
+}
+
+.q9-button-spinner {
+  display: inline-flex;
+}
+
+@media (hover: hover) {
+  .q9-button:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--soft);
+  }
+
+  .q9-button[data-tone="ghost"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--row-hover);
+    color: var(--text);
+  }
+
+  .q9-button[data-tone="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: color-mix(in oklch, var(--ink) 88%, var(--bg));
+  }
+
+  .q9-button[data-tone="accent"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: color-mix(in oklch, var(--accent) 88%, var(--ink));
+  }
+
+  .q9-button[data-tone="danger"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: color-mix(in oklch, var(--danger) 88%, var(--ink));
+  }
+}
+
+.q9-icon-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-md);
+  block-size: var(--control-md);
+  padding: 0;
+  border: var(--stroke-thin) solid transparent;
+  border-radius: var(--r-control);
+  background-color: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.q9-icon-button[data-size="sm"] {
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+}
+
+.q9-icon-button[data-tone="outline"] {
+  border-color: var(--control-line);
+  background-color: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.q9-icon-button:active:not(:disabled) {
+  transform: var(--press);
+}
+
+.q9-icon-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .q9-icon-button:hover:not(:disabled) {
+    background-color: var(--row-hover);
+    color: var(--text);
+  }
+}
+
+@media (pointer: coarse) {
+  .q9-button,
+  .q9-button[data-size="sm"],
+  .q9-icon-button,
+  .q9-icon-button[data-size="sm"] {
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--touch-target);
+  }
+}

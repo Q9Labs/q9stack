@@ -1,55 +1,86 @@
 {
   "name": "q9stack",
-  "version": "0.0.0",
   "private": true,
-  "homepage": "https://github.com/Q9Labs/q9stack#readme",
-  "bugs": "https://github.com/Q9Labs/q9stack/issues",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Q9Labs/q9stack"
+  "license": "Apache-2.0",
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*",
+      "infra"
+    ],
+    "catalog": {
+      "@alchemy.run/cloudflare": "2.0.0-beta.88",
+      "@convex-dev/better-auth": "0.13.1",
+      "@e2e-dev/web": "0.17.2",
+      "@effect/platform-bun": "4.2.1",
+      "@effect/platform-node": "4.2.1",
+      "@effect/vitest": "4.2.1",
+      "@oxlint/plugins": "1.98.0",
+      "@tanstack/react-router": "1.171.0",
+      "@tanstack/react-start": "1.170.1",
+      "@ui-sdk/core": "0.1.0-beta.26",
+      "@ui-sdk/react": "0.1.0-beta.26",
+      "@types/node": "26.6.12",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "@vitejs/plugin-react": "6.3.1",
+      "alchemy": "2.0.0-beta.88",
+      "better-auth": "1.7.31",
+      "convex": "1.52.0",
+      "convex-test": "0.0.76",
+      "e2e": "0.26.1",
+      "effect": "4.2.1",
+      "fallow": "3.59.0",
+      "jsdom": "31.2.0",
+      "lefthook": "2.3.3",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "7.1.2",
+      "vite-plus": "1.11.1"
+    }
   },
   "type": "module",
   "scripts": {
-    "pnpm:devPreinstall": "node scripts/ensure-q9gate-bin.mjs",
-    "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test && pnpm run test:bootstrap",
-    "test:bootstrap": "node --test scripts/ensure-q9gate-bin.test.mjs",
-    "lint": "oxlint --type-aware --disable-nested-config .",
-    "format": "oxfmt --write .",
-    "format:check": "oxfmt --check .",
-    "gate": "pnpm --filter @q9labsai/cli build && pnpm tracker:check && q9gate run",
-    "gate:full": "pnpm --filter @q9labsai/cli build && pnpm tracker:check && q9gate run --full",
-    "changeset": "changeset",
-    "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish",
-    "tracker:check": "q9 tracker check",
-    "registry:build": "npx -y shadcn@4.21.0 build --cwd registry"
+    "prepare": "test ! -e .git || lefthook install",
+    "dev": "bun --cwd apps/web dev",
+    "dev:convex": "bun --cwd packages/convex run dev",
+    "build": "bun --cwd apps/web build",
+    "check": "vp check --deny-warnings",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "lint": "vp lint --deny-warnings --report-unused-disable-directives",
+    "typecheck": "vp check --no-fmt --no-lint",
+    "test": "vp test run",
+    "fallow:dead-code": "fallow dead-code --fail-on-issues",
+    "fallow:dupes": "fallow dupes --fail-on-issues",
+    "fallow:health": "fallow health --fail-on-issues",
+    "fallow:arch": "fallow architecture --fail-on-issues",
+    "fallow": "fallow --fail-on-issues",
+    "check:styles": "bun scripts/check-styles.ts",
+    "check:suppressions": "bun scripts/check-suppressions.ts",
+    "check:text": "bun scripts/check-text.ts",
+    "check:generated": "bun scripts/check-generated.ts",
+    "ci": "bun scripts/ci.ts",
+    "e2e": "bun --cwd apps/e2e run journey",
+    "infra:plan": "bun --cwd infra run plan",
+    "infra:deploy": "bun --cwd infra run deploy"
   },
   "devDependencies": {
-    "@changesets/cli": "catalog:",
-    "@q9labsai/cli": "workspace:*",
-    "@q9labsai/config-depcruise": "workspace:*",
-    "@q9labsai/config-oxlint": "workspace:*",
-    "@q9labsai/config-semgrep": "workspace:*",
-    "@q9labsai/config-tsconfig": "workspace:*",
-    "@q9labsai/gates": "workspace:*",
     "@types/node": "catalog:",
-    "cspell": "catalog:",
-    "dependency-cruiser": "catalog:",
     "fallow": "catalog:",
+    "jsdom": "catalog:",
     "lefthook": "catalog:",
-    "oxfmt": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
-    "syncpack": "catalog:",
-    "tsdown": "catalog:",
-    "turbo": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
-  "engines": {
-    "node": ">=24"
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
   },
-  "packageManager": "pnpm@11.1.3"
+  "packageManager": "bun@1.5.0",
+  "trustedDependencies": [
+    "esbuild",
+    "@parcel/watcher",
+    "lefthook",
+    "workerd"
+  ]
 }

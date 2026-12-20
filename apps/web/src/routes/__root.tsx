@@ -1,0 +1,101 @@
+import {
+  appearanceBootScript,
+  Button,
+  DesignSystemProvider,
+  EmptyState,
+  Nav,
+  NavItem,
+  Surface,
+} from "@q9stack/design-system";
+import {
+  createRootRoute,
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  useRouter,
+} from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { catalogForLocale, CopyProvider, useCopy } from "../copy/copy.tsx";
+import { BackendProvider } from "../lib/backend.tsx";
+import { readLocale } from "../lib/locale.ts";
+import styles from "../styles.css?url";
+
+export const Route = createRootRoute({
+  beforeLoad: () => ({ locale: readLocale() }),
+  head: ({ match }) => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: catalogForLocale(match.context.locale).appTitle },
+    ],
+    links: [{ rel: "stylesheet", href: styles }],
+  }),
+  component: RootLayout,
+  errorComponent: RootError,
+  notFoundComponent: RootNotFound,
+  shellComponent: RootDocument,
+});
+
+function RootLayout() {
+  return (
+    <BackendProvider>
+      <Outlet />
+    </BackendProvider>
+  );
+}
+
+function RootError() {
+  const copy = useCopy();
+  const router = useRouter();
+  return (
+    <Surface>
+      <EmptyState
+        title={copy.errorTitle}
+        description={copy.errorDescription}
+        action={
+          <Button tone="primary" onClick={() => void router.invalidate()}>
+            {copy.retryAction}
+          </Button>
+        }
+      />
+    </Surface>
+  );
+}
+
+function RootNotFound() {
+  const copy = useCopy();
+  return (
+    <Surface>
+      <EmptyState
+        title={copy.notFoundTitle}
+        description={copy.notFoundDescription}
+        action={
+          <Nav label={copy.navLabel}>
+            <NavItem render={<Link to="/" />}>{copy.notFoundAction}</NavItem>
+          </Nav>
+        }
+      />
+    </Surface>
+  );
+}
+
+function RootDocument({ children }: { readonly children: ReactNode }): ReactNode {
+  const { locale } = Route.useRouteContext();
+  const copy = catalogForLocale(locale);
+
+  return (
+    <html lang={copy.locale} dir={copy.direction} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceBootScript }} />
+        <HeadContent />
+      </head>
+      <body>
+        <DesignSystemProvider direction={copy.direction} toastCloseLabel={copy.dismiss}>
+          <CopyProvider copy={copy}>{children}</CopyProvider>
+        </DesignSystemProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}

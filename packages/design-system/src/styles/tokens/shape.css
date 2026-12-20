@@ -1,0 +1,13 @@
+/*
+ * Concentric radii: outer = inner + the padding between them.
+ * card (12) holds controls (8) at 4px insets; controls hold inner chips (4) at 4px insets.
+ */
+:root {
+  --r-inner: 4px;
+  --r-control: 8px;
+  --r-card: 12px;
+  --r-pill: 999px;
+  --r-dot: 50%;
+  --stroke: 2px;
+  --stroke-thin: 1px;
+}

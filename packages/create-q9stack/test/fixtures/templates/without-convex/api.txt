@@ -1,1 +1,0 @@
-Postgres API for __APP_NAME__.

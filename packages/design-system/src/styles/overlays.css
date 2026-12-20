@@ -1,0 +1,150 @@
+.q9-backdrop,
+.q9-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--scrim);
+}
+
+/* The drawer drives its own backdrop's opacity frame by frame, so only dialogs transition it. */
+.q9-backdrop {
+  transition: opacity var(--duration-medium) var(--ease-out);
+}
+
+.q9-backdrop[data-starting-style],
+.q9-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+/* Overlays render in place in the top layer, so they reset the text styles of whatever opened them. */
+.q9-dialog,
+.q9-drawer {
+  color: var(--text);
+  font-size: var(--type-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  letter-spacing: normal;
+  text-align: start;
+  white-space: normal;
+}
+
+.q9-dialog {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  inline-size: min(var(--width-dialog), calc(100vw - var(--space-32)));
+  block-size: fit-content;
+  max-block-size: calc(100dvh - var(--space-48));
+  margin: auto;
+  overflow: auto;
+  padding: var(--space-24);
+  border-radius: var(--r-card);
+  background-color: var(--raised);
+  box-shadow: var(--shadow-overlay);
+  transition:
+    opacity var(--duration-medium) var(--ease-out),
+    transform var(--duration-medium) var(--ease-out);
+}
+
+.q9-dialog[data-starting-style],
+.q9-dialog[data-ending-style] {
+  opacity: 0;
+  transform: var(--enter);
+}
+
+.q9-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.q9-dialog-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.q9-dialog-close {
+  margin-block-start: calc(var(--space-4) * -1);
+  margin-inline-end: calc(var(--space-8) * -1);
+}
+
+.q9-dialog-footer {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding-block-start: var(--space-8);
+}
+
+.q9-dialog-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+}
+
+.q9-dialog-description {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.q9-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: min(var(--width-drawer), 100vw);
+  block-size: 100%;
+  border-inline-start: var(--stroke-thin) solid var(--line);
+  background-color: var(--raised);
+  box-shadow: var(--shadow-overlay);
+  outline: 0;
+}
+
+/* Covers the gap that dragging past the edge opens behind the drawer. */
+.q9-drawer::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  inline-size: var(--space-64);
+  background-color: inherit;
+  content: "";
+}
+
+.q9-drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding-block: var(--space-20) var(--space-16);
+  padding-inline: var(--space-24) var(--space-16);
+  border-block-end: var(--stroke-thin) solid var(--line);
+}
+
+.q9-drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-16);
+  overflow-y: auto;
+  padding: var(--space-24);
+  overscroll-behavior: contain;
+}
+
+.q9-drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding-block: var(--space-16) calc(var(--space-16) + env(safe-area-inset-bottom));
+  padding-inline: var(--space-24);
+  border-block-start: var(--stroke-thin) solid var(--line);
+}

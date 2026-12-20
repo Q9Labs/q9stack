@@ -1,0 +1,4 @@
+{
+  "functions": "src/",
+  "aiFiles": { "enabled": false }
+}

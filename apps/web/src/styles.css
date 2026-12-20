@@ -1,0 +1,2 @@
+/* The single entry stylesheet for apps/web. All tokens and primitives live in @q9stack/design-system. */
+@import "@q9stack/design-system/styles.css";

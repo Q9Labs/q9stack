@@ -1,0 +1,4 @@
+[install]
+# Supply-chain age gate: refuse releases younger than 24 hours (seconds).
+minimumReleaseAge = 86400
+exact = true

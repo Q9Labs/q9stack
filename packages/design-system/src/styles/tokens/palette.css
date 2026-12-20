@@ -1,0 +1,51 @@
+/*
+ * Raw palette primitives. Components never read these directly; light.css and dark.css
+ * map them onto semantic roles. Neutrals carry a whisper of cool blue (hue 260) so
+ * surfaces feel alive without reading as tinted.
+ */
+:root {
+  --gray-0: oklch(1 0 0);
+  --gray-25: oklch(0.987 0.002 260);
+  --gray-50: oklch(0.973 0.003 260);
+  --gray-100: oklch(0.955 0.004 260);
+  --gray-150: oklch(0.928 0.005 260);
+  --gray-200: oklch(0.9 0.006 260);
+  --gray-300: oklch(0.83 0.007 260);
+  --gray-350: oklch(0.76 0.008 260);
+  --gray-450: oklch(0.65 0.009 260);
+  --gray-600: oklch(0.52 0.01 260);
+  --gray-700: oklch(0.44 0.01 260);
+  --gray-800: oklch(0.33 0.009 260);
+  --gray-850: oklch(0.275 0.008 260);
+  --gray-900: oklch(0.235 0.007 260);
+  --gray-925: oklch(0.205 0.006 260);
+  --gray-950: oklch(0.178 0.005 260);
+  --gray-975: oklch(0.155 0.005 260);
+  --gray-1000: oklch(0.13 0.004 260);
+
+  --blue-50: oklch(0.97 0.017 255);
+  --blue-300: oklch(0.8 0.09 255);
+  --blue-400: oklch(0.71 0.13 255);
+  --blue-500: oklch(0.55 0.17 258);
+  --blue-600: oklch(0.48 0.15 258);
+  --blue-950: oklch(0.27 0.06 258);
+
+  --green-50: oklch(0.967 0.028 155);
+  --green-300: oklch(0.82 0.1 155);
+  --green-400: oklch(0.73 0.13 155);
+  --green-600: oklch(0.47 0.11 155);
+  --green-950: oklch(0.26 0.045 155);
+
+  --amber-50: oklch(0.972 0.035 85);
+  --amber-300: oklch(0.86 0.11 85);
+  --amber-400: oklch(0.79 0.14 75);
+  --amber-600: oklch(0.5 0.11 60);
+  --amber-950: oklch(0.27 0.045 70);
+
+  --red-50: oklch(0.968 0.018 25);
+  --red-300: oklch(0.8 0.09 25);
+  --red-400: oklch(0.7 0.16 25);
+  --red-500: oklch(0.55 0.2 27);
+  --red-600: oklch(0.49 0.18 27);
+  --red-950: oklch(0.27 0.06 25);
+}
