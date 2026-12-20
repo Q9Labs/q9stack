@@ -11,11 +11,11 @@ bun install
 bun run dev
 ```
 
-The app opens on http://localhost:3000 without any accounts or secrets. `bun install` also sets up the git hooks. Starting from a zip instead of a clone? It skips them, so run `git init` and `bun install` again when you want them.
+The app opens on http://localhost:3000 without any accounts or secrets. `/` is a bare page with a prompt to design your product's own UI, not a demo to restyle. Build it with `@q9stack/design-system`, and use the account, session, and locale helpers kept in `apps/web/src/lib` when you need them. `bun install` also sets up the git hooks. Starting from a zip instead of a clone? It skips them, so run `git init` and `bun install` again when you want them.
 
 **Name the product.** Set `name` in the root `package.json` (lowercase letters, numbers, hyphens). Every deployed resource, the health report, and the release workflows derive from it. Then change `appTitle` in `apps/web/src/copy/catalogs.ts`.
 
-**Connect Convex** to turn on accounts and workspaces.
+**Connect Convex** when your product needs accounts and workspaces.
 
 1. Run `bun run dev:convex` and follow the prompts. The first push stops with `SITE_URL must be set`, which is expected.
 2. In `packages/convex`, set the two values the backend needs:

@@ -1,12 +1,4 @@
-import {
-  appearanceBootScript,
-  Button,
-  DesignSystemProvider,
-  EmptyState,
-  Nav,
-  NavItem,
-  Surface,
-} from "@q9stack/design-system";
+import { appearanceBootScript, DesignSystemProvider } from "@q9stack/design-system";
 import {
   createRootRoute,
   type ErrorComponentProps,
@@ -48,34 +40,24 @@ export function RootError({ error }: ErrorComponentProps) {
   const copy = useCopy();
   const router = useRouter();
   return (
-    <Surface>
-      <EmptyState
-        title={copy.errorTitle}
-        description={copy.errorDescription}
-        action={
-          <Button tone="primary" onClick={() => void router.invalidate()}>
-            {copy.retryAction}
-          </Button>
-        }
-      />
-    </Surface>
+    <main>
+      <h1>{copy.errorTitle}</h1>
+      <p>{copy.errorDescription}</p>
+      <button type="button" onClick={() => void router.invalidate()}>
+        {copy.retryAction}
+      </button>
+    </main>
   );
 }
 
 function RootNotFound() {
   const copy = useCopy();
   return (
-    <Surface>
-      <EmptyState
-        title={copy.notFoundTitle}
-        description={copy.notFoundDescription}
-        action={
-          <Nav label={copy.navLabel}>
-            <NavItem render={<Link to="/" />}>{copy.notFoundAction}</NavItem>
-          </Nav>
-        }
-      />
-    </Surface>
+    <main>
+      <h1>{copy.notFoundTitle}</h1>
+      <p>{copy.notFoundDescription}</p>
+      <Link to="/">{copy.notFoundAction}</Link>
+    </main>
   );
 }
 

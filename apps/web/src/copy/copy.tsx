@@ -1,7 +1,5 @@
 import type { LocaleCode } from "@q9stack/domain";
-import { useRouter } from "@tanstack/react-router";
 import { createContext, useContext, type ReactNode } from "react";
-import { writeLocale } from "../lib/locale.ts";
 import { ar, en, type CopyCatalog } from "./catalogs.ts";
 
 const CopyContext = createContext<CopyCatalog>(en);
@@ -19,13 +17,3 @@ export function CopyProvider({
 }
 
 export const useCopy = (): CopyCatalog => useContext(CopyContext);
-
-/** Saves the other locale, then reloads the route context that renders it. */
-export const useLocaleToggle = (): (() => void) => {
-  const router = useRouter();
-  const { locale } = useCopy();
-  return () => {
-    writeLocale(locale === "en" ? "ar" : "en");
-    void router.invalidate();
-  };
-};

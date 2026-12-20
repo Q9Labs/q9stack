@@ -1,2 +1,21 @@
 /* The single entry stylesheet for apps/web. All tokens and primitives live in @q9stack/design-system. */
 @import "@q9stack/design-system/styles.css";
+
+/* Readable text for the bare starter pages. Delete it with them: product screens use the primitives. */
+main:not([class]) {
+  max-inline-size: 65ch;
+  padding: var(--space-32) var(--space-24);
+  font-size: var(--type-input);
+
+  > * + * {
+    margin-block-start: var(--space-16);
+  }
+
+  > h1 {
+    font-weight: var(--weight-semibold);
+  }
+
+  > button {
+    text-decoration: underline;
+  }
+}

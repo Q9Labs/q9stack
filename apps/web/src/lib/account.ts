@@ -8,7 +8,7 @@ export interface AccountDraft {
   readonly password: string;
 }
 
-/** Catalog keys for the ways an account request can fail. */
+/** The ways an account request can fail. Give each one its own copy in the catalog. */
 export type AccountFailure = "credentialsRejected" | "emailTaken" | "accountFailed";
 
 export const accountFailureFor = (code: string | undefined): AccountFailure => {
